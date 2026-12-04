@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Gemini Voice Tuner</title>
+    <title>Gemini Multi-Voice Tuner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { darkMode: 'class' };
@@ -17,15 +17,15 @@
     </style>
 </head>
 <body class="bg-[#F2F2F7] dark:bg-black text-gray-900 dark:text-gray-100 min-h-screen p-4 md:p-6">
-    <div class="max-w-2xl mx-auto flex flex-col gap-4">
+    <div class="max-w-3xl mx-auto flex flex-col gap-4">
 
         <!-- ヘッダー -->
         <header class="flex items-center justify-between pb-1">
-            <h1 class="text-lg font-bold tracking-tight">🎙️ Gemini Voice Tuner</h1>
+            <h1 class="text-lg font-bold tracking-tight">🎙️ Gemini Multi-Voice Tuner</h1>
             <span id="statusBadge" class="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-[#1C1C1E] text-gray-600 dark:text-gray-300 font-medium">待機中</span>
         </header>
 
-        <!-- 1. APIキー & モデル & 声質設定 -->
+        <!-- 1. APIキー & モデル選択 -->
         <section class="bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-3 shadow-xs">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div class="flex flex-col gap-1">
@@ -44,70 +44,39 @@
                     </select>
                 </div>
             </div>
-
-            <!-- ベース声質 & Style Prompt -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
-                <div class="flex flex-col gap-1">
-                    <label for="voiceSelect" class="text-xs font-semibold text-gray-500 dark:text-gray-400">ベース声質（Voice）</label>
-                    <select id="voiceSelect" class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 cursor-pointer">
-                        <option value="__CUSTOM__">✨ プリセットなし（カスタム声質設計）</option>
-                        <option value="Aoede">Aoede（穏やか・知的女性）</option>
-                        <option value="Kore">Kore（落ち着いた・明瞭女性）</option>
-                        <option value="Zephyr">Zephyr（明るい・軽やか）</option>
-                        <option value="Leda">Leda（上品・柔らかい）</option>
-                        <option value="Puck">Puck（快活・エネルギッシュ）</option>
-                        <option value="Charon">Charon（低音・重厚男性）</option>
-                        <option value="Fenrir">Fenrir（力強い・ニュース男性）</option>
-                        <option value="Orus">Orus（安定・ニュース男性）</option>
-                    </select>
-                </div>
-                <div class="md:col-span-2 flex flex-col gap-1">
-                    <label for="voiceStyleInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">声の設計・追加アレンジ指示（Style Prompt）</label>
-                    <input type="text" id="voiceStyleInput" value="20代後半の日本の女性ニュースキャスター。陽だまりのように穏やかで丁寧、包容力があり、少しおっとりした天然ユーモアのある声で読んでください。" class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500">
-                </div>
-            </div>
-
-            <!-- ★ 参照ボイス（WAV等）添付エリア -->
-            <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex flex-col gap-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-col">
-                        <span class="text-xs font-bold text-purple-700 dark:text-purple-300">🎧 参照ボイス添付（任意 / WAV・MP3・M4A等）</span>
-                        <span class="text-[11px] text-gray-500 dark:text-gray-400">※同意宣誓WAVを添付すると、その声質をベースに維持したまま上のStyle Promptで追加アレンジできます</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-semibold btn-press">
-                            📁 音声ファイルを選択
-                            <input type="file" id="refAudioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg" class="hidden">
-                        </label>
-                        <button type="button" id="clearRefAudioBtn" class="hidden text-xs text-red-500 hover:underline">解除</button>
-                    </div>
-                </div>
-                <div id="refAudioPreviewBox" class="hidden flex-col gap-1.5 bg-purple-50/50 dark:bg-purple-950/20 p-2.5 rounded-lg border border-purple-200/80 dark:border-purple-900/50">
-                    <div class="flex items-center justify-between text-xs">
-                        <span id="refAudioFileName" class="font-semibold text-purple-900 dark:text-purple-200 truncate"></span>
-                        <span class="text-[10.5px] text-purple-600 dark:text-purple-400">参照セット済</span>
-                    </div>
-                    <audio id="refAudioPlayer" controls class="w-full h-8"></audio>
-                </div>
-            </div>
         </section>
 
-        <!-- 2. プロンプト入力欄 & 同意宣誓ボイス同時生成オプション -->
+        <!-- 2. 登場キャラクター（話者）リスト：人数分だけ追加・個別チューニング -->
+        <section class="bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-3 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-800 dark:text-gray-100">🎭 登場キャラクター（話者ごとの声質＆個別参照WAV管理）</h2>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">※1人なら単独読み上げ、2人以上なら掛け合い会話として音声を生成します。同意宣誓WAVは1人1ファイルずつ個別に作れます。</p>
+                </div>
+                <button type="button" id="addSpeakerBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1 btn-press">
+                    <span>＋ 話者を追加</span>
+                </button>
+            </div>
+
+            <div id="speakersContainer" class="flex flex-col gap-3"></div>
+        </section>
+
+        <!-- 3. セリフ・掛け合いプロンプト入力欄 ＆ 宣誓WAV生成設定 -->
         <section class="bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-3 shadow-xs">
             <div class="flex justify-between items-center">
-                <label for="promptInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">① 雰囲気確認用セリフ / 原稿プロンプト</label>
+                <label for="promptInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">① 読み上げ原稿・掛け合い台本 / またはテーマ指示</label>
                 <button type="button" id="clearBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">クリア</button>
             </div>
-            <textarea id="promptInput" rows="4" class="w-full p-3 text-sm leading-relaxed bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 resize-y" placeholder="例：みなさん、おはようございます。朝のニュースをお伝えします。今日も穏やかな一日になりそうですね。"></textarea>
+            <textarea id="promptInput" rows="5" class="w-full p-3 text-sm leading-relaxed bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 resize-y" placeholder="例（テーマ指示）：登録したキャラクターたちの掛け合いで、今朝のニュースについて30秒くらいおしゃべりして。&#10;例（台本直打ち）：&#10;明羽: おはようございます、朝のニュースです。&#10;竜胆: おはよう。今日もいい天気だな。"></textarea>
 
-            <!-- 2本目：参照用同意宣誓ボイスの設定 -->
+            <!-- 全員分の参照用・同意宣誓WAV個別生成オプション -->
             <div class="bg-emerald-50/60 dark:bg-emerald-950/20 p-3 rounded-lg border border-emerald-200/80 dark:border-emerald-900/50 flex flex-col gap-2">
                 <label class="flex items-center gap-2 cursor-pointer select-none">
                     <input type="checkbox" id="generateConsentPairCheckbox" checked class="rounded text-emerald-600 focus:ring-0 cursor-pointer">
-                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🛡️ 同じ声質で「② 参照用・同意宣誓WAV」も同時に2本目として生成する</span>
+                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🛡️ 登録中のキャラクター全員分の「参照用・同意宣誓WAV」を1人ずつ別ファイルで連続生成する</span>
                 </label>
                 <div id="consentTextWrap" class="flex flex-col gap-1 pl-5">
-                    <span class="text-[11px] text-gray-500 dark:text-gray-400">2本目に喋らせる宣誓フレーズ（次回以降に参照ボイスとして添付する用のクリーンな音声になります）：</span>
+                    <span class="text-[11px] text-gray-500 dark:text-gray-400">各キャラクターに1人ずつ喋らせる宣誓フレーズ（混ざらない単体WAVとして出力されます）：</span>
                     <input type="text" id="consentPhraseInput" value="私は、この音声をGeminiによる音声生成の参照データとして使用することに同意します。" class="w-full p-2 text-xs bg-white dark:bg-[#1C1C1E] rounded border border-emerald-200 dark:border-emerald-800/70 outline-none focus:border-emerald-500">
                 </div>
             </div>
@@ -124,40 +93,32 @@
         <!-- エラー表示エリア -->
         <div id="errorBox" class="hidden p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs whitespace-pre-wrap leading-relaxed"></div>
 
-        <!-- 3. 出力エリア（音声1・音声2 + テキスト） -->
+        <!-- 4. 出力エリア（本編ボイス ＋ キャラクター別宣誓WAVリスト ＋ テキスト） -->
         <section id="resultSection" class="hidden bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-4 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
                 <span class="text-xs font-bold text-gray-500 dark:text-gray-400">生成結果</span>
                 <span id="usedModelInfo" class="text-[11px] font-mono text-gray-500 dark:text-gray-400"></span>
             </div>
 
-            <!-- ボイス①：雰囲気確認用セリフ音声 -->
-            <div id="audio1Container" class="hidden flex-col gap-2 bg-blue-50/70 dark:bg-blue-950/30 p-3 rounded-lg border border-blue-200 dark:border-blue-900/50">
+            <!-- ボイス①：本編音声（単体または複数人掛け合い） -->
+            <div id="mainAudioContainer" class="hidden flex-col gap-2 bg-blue-50/70 dark:bg-blue-950/30 p-3 rounded-lg border border-blue-200 dark:border-blue-900/50">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-blue-800 dark:text-blue-300">🔊 ① 雰囲気確認用ボイス（セリフ本編）</span>
-                    <a id="downloadAudio1Link" href="#" download="voice_sample.wav" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">⬇️ WAV保存</a>
+                    <span id="mainAudioTitle" class="text-xs font-bold text-blue-800 dark:text-blue-300">🔊 ① 本編ボイス（セリフ・掛け合い）</span>
+                    <a id="downloadMainAudioLink" href="#" download="dialogue_sample.wav" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">⬇️ WAV保存</a>
                 </div>
-                <audio id="audio1Player" controls class="w-full h-10"></audio>
+                <audio id="mainAudioPlayer" controls class="w-full h-10"></audio>
             </div>
 
-            <!-- ボイス②：参照用・同意宣誓ボイス -->
-            <div id="audio2Container" class="hidden flex-col gap-2 bg-emerald-50/70 dark:bg-emerald-950/30 p-3 rounded-lg border border-emerald-200 dark:border-emerald-900/50">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🛡️ ② 参照用・同意宣誓ボイス（次回添付用シードWAV）</span>
-                    <div class="flex items-center gap-2.5">
-                        <button type="button" id="useAudio2AsRefBtn" class="text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1 rounded btn-press">
-                            ⬆️ このまま参照ボイスにセット
-                        </button>
-                        <a id="downloadAudio2Link" href="#" download="voice_consent_seed.wav" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">⬇️ WAV保存</a>
-                    </div>
-                </div>
-                <audio id="audio2Player" controls class="w-full h-10"></audio>
+            <!-- ボイス②群：キャラクターごとの個別・同意宣誓WAVリスト -->
+            <div id="consentAudiosWrapper" class="hidden flex-col gap-2.5 bg-emerald-50/60 dark:bg-emerald-950/20 p-3 rounded-lg border border-emerald-200 dark:border-emerald-900/50">
+                <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🛡️ ② キャラクター別・参照用同意宣誓WAV（1人1ファイル独立）</span>
+                <div id="consentAudiosList" class="flex flex-col gap-2.5"></div>
             </div>
 
             <!-- テキスト出力 -->
             <div class="flex flex-col gap-1.5">
                 <div class="flex justify-between items-center">
-                    <span class="text-xs font-bold text-gray-500 dark:text-gray-400">📝 テキスト</span>
+                    <span class="text-xs font-bold text-gray-500 dark:text-gray-400">📝 生成された台本テキスト</span>
                     <button type="button" id="copyTextBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">コピー</button>
                 </div>
                 <div id="textOutput" class="text-sm leading-relaxed whitespace-pre-wrap bg-gray-50 dark:bg-[#2C2C2E] p-3.5 rounded-lg border border-gray-200 dark:border-gray-700"></div>
@@ -169,24 +130,29 @@
         const STORAGE_KEYS = {
             API_KEY: 'ctl_gemini_api_key',
             MODEL: 'vt_selected_model',
-            VOICE: 'vt_selected_voice',
-            STYLE: 'vt_voice_style',
+            SPEAKERS: 'vt_speakers_list_v1',
             PROMPT: 'vt_last_prompt',
             CONSENT_ENABLED: 'vt_consent_enabled',
             CONSENT_PHRASE: 'vt_consent_phrase'
         };
 
+        const VOICE_PRESET_OPTIONS = [
+            { value: '__CUSTOM__', label: '✨ プリセットなし（カスタム声質設計）' },
+            { value: 'Aoede', label: 'Aoede（穏やか・知的女性）' },
+            { value: 'Kore', label: 'Kore（落ち着いた・明瞭女性）' },
+            { value: 'Zephyr', label: 'Zephyr（明るい・軽やか）' },
+            { value: 'Leda', label: 'Leda（上品・柔らかい）' },
+            { value: 'Puck', label: 'Puck（快活・エネルギッシュ）' },
+            { value: 'Charon', label: 'Charon（低音・重厚男性）' },
+            { value: 'Fenrir', label: 'Fenrir（力強い・ニュース男性）' },
+            { value: 'Orus', label: 'Orus（安定・ニュース男性）' }
+        ];
+
         const apiKeyInput = document.getElementById('apiKeyInput');
         const modelSelect = document.getElementById('modelSelect');
         const refreshModelsBtn = document.getElementById('refreshModelsBtn');
-        const voiceSelect = document.getElementById('voiceSelect');
-        const voiceStyleInput = document.getElementById('voiceStyleInput');
-
-        const refAudioInput = document.getElementById('refAudioInput');
-        const clearRefAudioBtn = document.getElementById('clearRefAudioBtn');
-        const refAudioPreviewBox = document.getElementById('refAudioPreviewBox');
-        const refAudioFileName = document.getElementById('refAudioFileName');
-        const refAudioPlayer = document.getElementById('refAudioPlayer');
+        const addSpeakerBtn = document.getElementById('addSpeakerBtn');
+        const speakersContainer = document.getElementById('speakersContainer');
 
         const promptInput = document.getElementById('promptInput');
         const clearBtn = document.getElementById('clearBtn');
@@ -202,29 +168,234 @@
 
         const resultSection = document.getElementById('resultSection');
         const usedModelInfo = document.getElementById('usedModelInfo');
-        const audio1Container = document.getElementById('audio1Container');
-        const audio1Player = document.getElementById('audio1Player');
-        const downloadAudio1Link = document.getElementById('downloadAudio1Link');
-        const audio2Container = document.getElementById('audio2Container');
-        const audio2Player = document.getElementById('audio2Player');
-        const downloadAudio2Link = document.getElementById('downloadAudio2Link');
-        const useAudio2AsRefBtn = document.getElementById('useAudio2AsRefBtn');
+        const mainAudioContainer = document.getElementById('mainAudioContainer');
+        const mainAudioTitle = document.getElementById('mainAudioTitle');
+        const mainAudioPlayer = document.getElementById('mainAudioPlayer');
+        const downloadMainAudioLink = document.getElementById('downloadMainAudioLink');
+        const consentAudiosWrapper = document.getElementById('consentAudiosWrapper');
+        const consentAudiosList = document.getElementById('consentAudiosList');
         const textOutput = document.getElementById('textOutput');
         const copyTextBtn = document.getElementById('copyTextBtn');
 
         let availableModels = [];
-        let refAudioState = null; // { name, mimeType, base64Data, objectUrl }
-        let lastAudio2State = null; // { name, mimeType, base64Data, objectUrl }
-        let audio1Url = null;
-        let audio2Url = null;
+        let speakers = [];
+        let mainAudioBlobUrl = null;
+        let consentBlobUrls = [];
+
+        function createDefaultSpeaker(idx) {
+            if (idx === 0) {
+                return {
+                    id: `spk_${Date.now()}_0`,
+                    name: '明羽',
+                    voice: '__CUSTOM__',
+                    style: '20代後半の日本の女性ニュースキャスター。陽だまりのように穏やかで丁寧、包容力があり、少しおっとりした天然ユーモアのある声。',
+                    refAudio: null
+                };
+            }
+            return {
+                id: `spk_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                name: `話者${idx + 1}`,
+                voice: '__CUSTOM__',
+                style: '落ち着いたトーンで少し皮肉屋だが知的な日本の青年男性の声。',
+                refAudio: null
+            };
+        }
+
+        function saveSpeakersToStorage() {
+            try {
+                // Base64音声ファイルは容量が大きいため、メタ情報とテキスト設定のみ保存
+                const serializable = speakers.map(s => ({
+                    id: s.id,
+                    name: s.name,
+                    voice: s.voice,
+                    style: s.style
+                }));
+                localStorage.setItem(STORAGE_KEYS.SPEAKERS, JSON.stringify(serializable));
+            } catch (e) {}
+        }
+
+        function loadSpeakersFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.SPEAKERS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        speakers = parsed.map((p, idx) => ({
+                            id: p.id || `spk_${idx}`,
+                            name: p.name || `話者${idx + 1}`,
+                            voice: p.voice || '__CUSTOM__',
+                            style: p.style || '',
+                            refAudio: null
+                        }));
+                        return;
+                    }
+                }
+            } catch (e) {}
+            speakers = [createDefaultSpeaker(0)];
+        }
+
+        function renderSpeakers() {
+            speakersContainer.innerHTML = '';
+            speakers.forEach((spk, idx) => {
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-lg bg-gray-50 dark:bg-[#2C2C2E] border border-gray-200 dark:border-gray-700 flex flex-col gap-2.5';
+
+                // 1段目：番号・話者名・ベース声質・削除ボタン
+                const topRow = document.createElement('div');
+                topRow.className = 'flex flex-wrap items-center gap-2';
+
+                const numBadge = document.createElement('span');
+                numBadge.className = 'text-xs font-bold px-2 py-1 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex-shrink-0';
+                numBadge.textContent = `話者 #${idx + 1}`;
+
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.value = spk.name;
+                nameInput.placeholder = `名前（例：話者${idx + 1}）`;
+                nameInput.className = 'flex-1 min-w-[110px] p-1.5 text-sm font-bold bg-white dark:bg-[#1C1C1E] rounded border border-gray-300 dark:border-gray-600 outline-none focus:border-blue-500';
+                nameInput.addEventListener('input', (e) => {
+                    spk.name = e.target.value;
+                    saveSpeakersToStorage();
+                });
+
+                const voiceSel = document.createElement('select');
+                voiceSel.className = 'p-1.5 text-xs bg-white dark:bg-[#1C1C1E] rounded border border-gray-300 dark:border-gray-600 outline-none focus:border-blue-500 cursor-pointer';
+                VOICE_PRESET_OPTIONS.forEach(optData => {
+                    const o = document.createElement('option');
+                    o.value = optData.value;
+                    o.textContent = optData.label;
+                    if (spk.voice === optData.value) o.selected = true;
+                    voiceSel.appendChild(o);
+                });
+                voiceSel.addEventListener('change', (e) => {
+                    spk.voice = e.target.value;
+                    saveSpeakersToStorage();
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.textContent = '削除';
+                delBtn.disabled = speakers.length <= 1;
+                delBtn.className = `text-xs px-2 py-1 rounded border ${speakers.length <= 1 ? 'border-gray-200 dark:border-gray-700 text-gray-400 opacity-40 cursor-not-allowed' : 'border-red-300 dark:border-red-800 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 btn-press'}`;
+                delBtn.onclick = () => {
+                    if (speakers.length <= 1) return;
+                    if (spk.refAudio?.objectUrl) URL.revokeObjectURL(spk.refAudio.objectUrl);
+                    speakers.splice(idx, 1);
+                    saveSpeakersToStorage();
+                    renderSpeakers();
+                };
+
+                topRow.appendChild(numBadge);
+                topRow.appendChild(nameInput);
+                topRow.appendChild(voiceSel);
+                topRow.appendChild(delBtn);
+                card.appendChild(topRow);
+
+                // 2段目：声質設計プロンプト
+                const styleRow = document.createElement('div');
+                styleRow.className = 'flex flex-col gap-1';
+                const styleLbl = document.createElement('label');
+                styleLbl.className = 'text-[11px] font-semibold text-gray-500 dark:text-gray-400';
+                styleLbl.textContent = '声質設計・演技トーン指示（Style Prompt）';
+
+                const styleTa = document.createElement('textarea');
+                styleTa.rows = 2;
+                styleTa.value = spk.style;
+                styleTa.placeholder = '例：落ち着いた低音の男性ボイス、少し眠そうにゆっくり話す、など';
+                styleTa.className = 'w-full p-2 text-xs bg-white dark:bg-[#1C1C1E] rounded border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 resize-y';
+                styleTa.addEventListener('input', (e) => {
+                    spk.style = e.target.value;
+                    saveSpeakersToStorage();
+                });
+                styleRow.appendChild(styleLbl);
+                styleRow.appendChild(styleTa);
+                card.appendChild(styleRow);
+
+                // 3段目：この話者専用の参照ボイス（WAV等）添付エリア
+                const refRow = document.createElement('div');
+                refRow.className = 'flex flex-col gap-1.5 bg-white dark:bg-[#1C1C1E] p-2 rounded border border-purple-200/70 dark:border-purple-900/40';
+
+                const refHeader = document.createElement('div');
+                refHeader.className = 'flex flex-wrap items-center justify-between gap-2';
+
+                const refTitle = document.createElement('span');
+                refTitle.className = 'text-[11px] font-semibold text-purple-700 dark:text-purple-300';
+                refTitle.textContent = spk.refAudio
+                    ? `🎧 参照ボイスセット済: ${spk.refAudio.name}`
+                    : '🎧 この話者の個別参照ボイス（任意 / 単体宣誓WAVを添付）';
+
+                const refBtns = document.createElement('div');
+                refBtns.className = 'flex items-center gap-1.5';
+
+                const fileLabel = document.createElement('label');
+                fileLabel.className = 'cursor-pointer px-2 py-1 rounded bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-[11px] font-medium btn-press';
+                fileLabel.textContent = spk.refAudio ? '変更' : '📁 WAV等を選択';
+
+                const fileInp = document.createElement('input');
+                fileInp.type = 'file';
+                fileInp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg';
+                fileInp.className = 'hidden';
+                fileInp.onchange = (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const dataUrl = reader.result;
+                        const commaIdx = dataUrl.indexOf(',');
+                        const base64Data = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+                        if (spk.refAudio?.objectUrl) URL.revokeObjectURL(spk.refAudio.objectUrl);
+                        spk.refAudio = {
+                            name: f.name,
+                            mimeType: f.type || 'audio/wav',
+                            base64Data,
+                            objectUrl: URL.createObjectURL(f),
+                            cachedProfileText: ''
+                        };
+                        renderSpeakers();
+                    };
+                    reader.readAsDataURL(f);
+                };
+                fileLabel.appendChild(fileInp);
+                refBtns.appendChild(fileLabel);
+
+                if (spk.refAudio) {
+                    const clearRefBtn = document.createElement('button');
+                    clearRefBtn.type = 'button';
+                    clearRefBtn.className = 'text-[11px] text-red-500 hover:underline px-1';
+                    clearRefBtn.textContent = '解除';
+                    clearRefBtn.onclick = () => {
+                        if (spk.refAudio?.objectUrl) URL.revokeObjectURL(spk.refAudio.objectUrl);
+                        spk.refAudio = null;
+                        renderSpeakers();
+                    };
+                    refBtns.appendChild(clearRefBtn);
+                }
+
+                refHeader.appendChild(refTitle);
+                refHeader.appendChild(refBtns);
+                refRow.appendChild(refHeader);
+
+                if (spk.refAudio?.objectUrl) {
+                    const miniPlayer = document.createElement('audio');
+                    miniPlayer.controls = true;
+                    miniPlayer.src = spk.refAudio.objectUrl;
+                    miniPlayer.className = 'w-full h-7';
+                    refRow.appendChild(miniPlayer);
+                }
+
+                card.appendChild(refRow);
+                speakersContainer.appendChild(card);
+            });
+        }
+
+        addSpeakerBtn.addEventListener('click', () => {
+            speakers.push(createDefaultSpeaker(speakers.length));
+            saveSpeakersToStorage();
+            renderSpeakers();
+        });
 
         // 初期化：ローカルストレージ復元
         apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-        const savedVoice = localStorage.getItem(STORAGE_KEYS.VOICE);
-        if (savedVoice && [...voiceSelect.options].some(o => o.value === savedVoice)) {
-            voiceSelect.value = savedVoice;
-        }
-        if (localStorage.getItem(STORAGE_KEYS.STYLE)) voiceStyleInput.value = localStorage.getItem(STORAGE_KEYS.STYLE);
         if (localStorage.getItem(STORAGE_KEYS.PROMPT)) promptInput.value = localStorage.getItem(STORAGE_KEYS.PROMPT);
         if (localStorage.getItem(STORAGE_KEYS.CONSENT_PHRASE)) consentPhraseInput.value = localStorage.getItem(STORAGE_KEYS.CONSENT_PHRASE);
 
@@ -236,8 +407,6 @@
 
         apiKeyInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.trim()));
         modelSelect.addEventListener('change', () => localStorage.setItem(STORAGE_KEYS.MODEL, modelSelect.value));
-        voiceSelect.addEventListener('change', () => localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value));
-        voiceStyleInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.STYLE, voiceStyleInput.value));
         promptInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.PROMPT, promptInput.value));
         consentPhraseInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.CONSENT_PHRASE, consentPhraseInput.value));
         generateConsentPairCheckbox.addEventListener('change', () => {
@@ -255,58 +424,6 @@
             await navigator.clipboard.writeText(textOutput.textContent);
             copyTextBtn.textContent = 'コピー済 ✓';
             setTimeout(() => { copyTextBtn.textContent = 'コピー'; }, 1500);
-        });
-
-        // ==========================================
-        // 参照ボイス添付管理
-        // ==========================================
-        function setReferenceAudio(name, mimeType, base64Data, objectUrl) {
-            if (refAudioState && refAudioState.objectUrl && refAudioState.objectUrl !== objectUrl) {
-                URL.revokeObjectURL(refAudioState.objectUrl);
-            }
-            refAudioState = { name, mimeType, base64Data, objectUrl };
-            refAudioFileName.textContent = `📎 ${name}`;
-            refAudioPlayer.src = objectUrl;
-            refAudioPreviewBox.classList.remove('hidden');
-            refAudioPreviewBox.classList.add('flex');
-            clearRefAudioBtn.classList.remove('hidden');
-        }
-
-        function clearReferenceAudio() {
-            if (refAudioState && refAudioState.objectUrl) {
-                URL.revokeObjectURL(refAudioState.objectUrl);
-            }
-            refAudioState = null;
-            refAudioInput.value = '';
-            refAudioPlayer.src = '';
-            refAudioPreviewBox.classList.add('hidden');
-            refAudioPreviewBox.classList.remove('flex');
-            clearRefAudioBtn.classList.add('hidden');
-        }
-
-        refAudioInput.addEventListener('change', (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                const dataUrl = reader.result;
-                const commaIdx = dataUrl.indexOf(',');
-                const base64Data = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : dataUrl;
-                const mimeType = file.type || 'audio/wav';
-                const objUrl = URL.createObjectURL(file);
-                setReferenceAudio(file.name, mimeType, base64Data, objUrl);
-            };
-            reader.readAsDataURL(file);
-        });
-
-        clearRefAudioBtn.addEventListener('click', clearReferenceAudio);
-
-        // 生成した「② 同意宣誓ボイス」をワンクリックでそのまま上部の参照ボイス欄にセットする便利ボタン
-        useAudio2AsRefBtn.addEventListener('click', () => {
-            if (!lastAudio2State) return;
-            const clonedUrl = URL.createObjectURL(lastAudio2State.blob);
-            setReferenceAudio(lastAudio2State.name, 'audio/wav', lastAudio2State.wavBase64, clonedUrl);
-            statusBadge.textContent = '参照ボイスにセット完了';
         });
 
         function setLoading(loading, label = '送信（テキスト＋音声を生成）') {
@@ -446,7 +563,7 @@
         }
 
         // ==========================================
-        // 生PCM（audio/L16;rate=24000 等）→ WAVファイル（Blob & Base64）変換
+        // 生PCM → WAV変換
         // ==========================================
         function base64PcmToWavData(base64Data, mimeType) {
             const binaryStr = atob(base64Data);
@@ -491,7 +608,6 @@
             new Uint8Array(wavBuffer, 44).set(bytes);
             const wavBytes = new Uint8Array(wavBuffer);
 
-            // Base64化（参照ボイス再利用用）
             let bin = '';
             const chunkSize = 0x8000;
             for (let i = 0; i < wavBytes.length; i += chunkSize) {
@@ -504,35 +620,67 @@
         }
 
         // ==========================================
-        // 1回のTTS合成を実行するヘルパー
+        // 参照ボイスから声質プロファイル（テキスト）を抽出（*-ttsモデル用400回避）
         // ==========================================
-        async function synthesizeSingleSpeech(apiKey, selectedModel, textToSpeak, stylePrompt, voiceName, isConsentMode, onRetryStatus) {
+        async function extractVoiceProfileFromAudio(apiKey, refAudio, onStatus) {
+            if (refAudio.cachedProfileText) return refAudio.cachedProfileText;
+            if (onStatus) onStatus('参照ボイスの声質を解析中...');
+
+            const analyzerModel = availableModels.find(m => m.name.includes('flash-lite') && !m.name.includes('tts'))?.name
+                || availableModels.find(m => m.name.includes('flash') && !m.name.includes('tts'))?.name
+                || 'models/gemini-2.5-flash-lite';
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/${analyzerModel}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [
+                        { inlineData: { mimeType: refAudio.mimeType, data: refAudio.base64Data } },
+                        { text: 'この音声の話者の声質（性別・年齢感・声の高さ・息遣い・話すスピード・抑揚・キャラクター性）を、音声合成AI（TTS）への演技・声質デザイン指示文としてそのまま使える日本語で150文字以内で具体的に記述してください。' }
+                    ]
+                }]
+            };
+
+            const res = await fetchWithRetry3(url, payload, onStatus);
+            const profile = res.data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+            refAudio.cachedProfileText = profile;
+            return profile;
+        }
+
+        // ==========================================
+        // 単一話者の音声合成（1人用本編 または 1人ずつの同意宣誓WAV）
+        // ==========================================
+        async function synthesizeSingleSpeaker(apiKey, selectedModel, speakerObj, textToSpeak, isConsentMode, onStatus) {
             const isDedicatedTtsModel = selectedModel.includes('tts');
-            const isCustomVoice = (voiceName === '__CUSTOM__');
+            const isCustomVoice = (speakerObj.voice === '__CUSTOM__');
             const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:generateContent?key=${apiKey}`;
 
             const parts = [];
+            let effectiveStylePrompt = (speakerObj.style || '').trim();
 
-            // 参照ボイスが添付されている場合は音声データを同封し、その声質をベースにするよう指示
-            if (refAudioState && refAudioState.base64Data) {
-                parts.push({
-                    inlineData: {
-                        mimeType: refAudioState.mimeType,
-                        data: refAudioState.base64Data
-                    }
-                });
+            if (speakerObj.refAudio && speakerObj.refAudio.base64Data) {
+                if (isDedicatedTtsModel) {
+                    const extractedProfile = await extractVoiceProfileFromAudio(apiKey, speakerObj.refAudio, onStatus);
+                    effectiveStylePrompt = [extractedProfile, effectiveStylePrompt].filter(Boolean).join(' / ');
+                } else {
+                    parts.push({
+                        inlineData: {
+                            mimeType: speakerObj.refAudio.mimeType,
+                            data: speakerObj.refAudio.base64Data
+                        }
+                    });
+                }
             }
 
             let instructionHeader = '';
-            if (refAudioState && refAudioState.base64Data) {
+            if (speakerObj.refAudio && speakerObj.refAudio.base64Data && !isDedicatedTtsModel) {
                 instructionHeader = isConsentMode
-                    ? `添付された参照音声とまったく同じ話者の声質・声帯の響き・トーンを維持したまま、以下の同意宣誓文だけを落ち着いて明瞭に読み上げてください。余計なセリフや前置きは一切付け加えないでください。`
-                    : `添付された参照音声の話者の声質・声帯の響きをベースに維持しつつ、次の追加演出・テイスト指示を反映させて以下の日本語テキストを読み上げてください。\n【追加テイスト・演出指示】${stylePrompt || '自然なトーンで'}`;
+                    ? `添付された参照音声とまったく同じ話者（${speakerObj.name}）の声質・声帯の響き・トーンを維持したまま、以下の同意宣誓文だけを落ち着いて明瞭に読み上げてください。余計なセリフや前置きは一切付け加えないでください。`
+                    : `添付された参照音声の話者（${speakerObj.name}）の声質・声帯の響きをベースに維持しつつ、次の演出指示を反映させて以下の日本語テキストを読み上げてください。\n【演出指示】${effectiveStylePrompt || '自然なトーンで'}`;
             } else {
                 instructionHeader = isConsentMode
-                    ? `次の声質デザイン指示で定義されたキャラクターと同じ声質・トーンのまま、以下の同意宣誓文だけを落ち着いて明瞭に読み上げてください。余計なセリフや前置きは一切付け加えないでください。\n【声質デザイン指示】${stylePrompt}`
-                    : (stylePrompt
-                        ? `次の指示通りの声質・話し方・感情表現で、以下の日本語テキストを読み上げてください。\n【声質・演出指示】${stylePrompt}`
+                    ? `次の声質デザイン指示で定義されたキャラクター（${speakerObj.name}）と同じ声質・トーンのまま、以下の同意宣誓文だけを落ち着いて明瞭に読み上げてください。余計なセリフや前置きは一切付け加えないでください。\n【声質デザイン指示】${effectiveStylePrompt}`
+                    : (effectiveStylePrompt
+                        ? `次の指示通りの声質・話し方・感情表現で、以下の日本語テキストを読み上げてください。\n【声質・演出指示】${effectiveStylePrompt}`
                         : `以下の日本語テキストを自然に読み上げてください。`);
             }
 
@@ -547,7 +695,7 @@
             if (!isCustomVoice) {
                 genConfig.speechConfig = {
                     voiceConfig: {
-                        prebuiltVoiceConfig: { voiceName }
+                        prebuiltVoiceConfig: { voiceName: speakerObj.voice }
                     }
                 };
             }
@@ -557,7 +705,7 @@
                 generationConfig: genConfig
             };
 
-            const resObj = await fetchWithRetry3(ttsUrl, payload, onRetryStatus);
+            const resObj = await fetchWithRetry3(ttsUrl, payload, onStatus);
             const resParts = resObj.data.candidates?.[0]?.content?.parts || [];
             let returnedText = '';
             let audioInline = null;
@@ -581,25 +729,111 @@
         }
 
         // ==========================================
-        // 送信実行（テキスト生成 ＋ ボイス①本編 ＋ ボイス②同意宣誓）
+        // 複数人掛け合い（マルチスピーカー）の音声合成
+        // ==========================================
+        async function synthesizeMultiSpeakerDialogue(apiKey, selectedModel, speakersList, scriptText, onStatus) {
+            const isDedicatedTtsModel = selectedModel.includes('tts');
+            const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:generateContent?key=${apiKey}`;
+
+            const parts = [];
+            const speakerDescLines = [];
+
+            for (let i = 0; i < speakersList.length; i++) {
+                const spk = speakersList[i];
+                const spkName = (spk.name || `話者${i + 1}`).trim();
+                let styleDesc = (spk.style || '').trim();
+
+                if (spk.refAudio && spk.refAudio.base64Data) {
+                    if (isDedicatedTtsModel) {
+                        const extracted = await extractVoiceProfileFromAudio(apiKey, spk.refAudio, onStatus);
+                        styleDesc = [extracted, styleDesc].filter(Boolean).join(' / ');
+                    } else {
+                        parts.push({
+                            text: `【参照ボイス（話者名: ${spkName}）】以下の音声の話者の声質・トーンを「${spkName}」の声として再現してください。`
+                        });
+                        parts.push({
+                            inlineData: {
+                                mimeType: spk.refAudio.mimeType,
+                                data: spk.refAudio.base64Data
+                            }
+                        });
+                    }
+                }
+                speakerDescLines.push(`・${spkName}: ${styleDesc || '自然な日本語の声'}`);
+            }
+
+            const multiInstruction = `以下の${speakersList.length}名のキャラクターによる掛け合い会話スクリプトを、それぞれの話者の声質・年齢感・口調を明確に演じ分けて読み上げてください。話者名（「○○:」など）自体は読み上げず、セリフ部分のみを自然な掛け合いテンポで演じてください。
+
+【各話者の声質・演技設定】
+${speakerDescLines.join('\n')}
+
+【掛け合い台本】
+${scriptText}`;
+
+            parts.push({ text: multiInstruction });
+
+            const genConfig = {
+                responseModalities: isDedicatedTtsModel ? ['AUDIO'] : ['TEXT', 'AUDIO']
+            };
+
+            // 全員にプリセットボイスが指定されている場合のみ multiSpeakerVoiceConfig を付与
+            const allHavePresets = speakersList.every(s => s.voice && s.voice !== '__CUSTOM__');
+            if (allHavePresets && speakersList.length === 2) {
+                genConfig.speechConfig = {
+                    multiSpeakerVoiceConfig: {
+                        speakerVoiceConfigs: speakersList.map((s, idx) => ({
+                            speaker: (s.name || `話者${idx + 1}`).trim(),
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: s.voice }
+                            }
+                        }))
+                    }
+                };
+            }
+
+            const payload = {
+                contents: [{ parts }],
+                generationConfig: genConfig
+            };
+
+            const resObj = await fetchWithRetry3(ttsUrl, payload, onStatus);
+            const resParts = resObj.data.candidates?.[0]?.content?.parts || [];
+            let returnedText = '';
+            let audioInline = null;
+
+            for (const p of resParts) {
+                if (p.text) returnedText += p.text;
+                const inline = p.inlineData || p.inline_data;
+                if (inline && (inline.mimeType || inline.mime_type || '').startsWith('audio/')) {
+                    audioInline = {
+                        data: inline.data,
+                        mimeType: inline.mimeType || inline.mime_type
+                    };
+                }
+            }
+
+            return {
+                returnedText: returnedText.trim(),
+                audioInline,
+                attempts: resObj.attempts
+            };
+        }
+
+        // ==========================================
+        // 送信実行メインフロー
         // ==========================================
         async function handleSend() {
             hideError();
             const apiKey = apiKeyInput.value.trim();
             const rawPrompt = promptInput.value.trim();
             const selectedModel = modelSelect.value;
-            const voiceName = voiceSelect.value;
-            const isCustomVoice = (voiceName === '__CUSTOM__');
-            const stylePrompt = voiceStyleInput.value.trim();
-            const wantConsentPair = generateConsentPairCheckbox.checked;
+            const wantConsentAll = generateConsentPairCheckbox.checked;
             const consentPhrase = consentPhraseInput.value.trim() || '私は、この音声をGeminiによる音声生成の参照データとして使用することに同意します。';
 
             if (!apiKey) return showError('Gemini APIキーを入力してください。');
             if (!rawPrompt) return showError('入力欄にテキストまたは指示を入力してください。');
-            if (isCustomVoice && !stylePrompt && !refAudioState) {
-                return showError('「プリセットなし（カスタム声質設計）」を選択した場合は、声の設計・演技トーン指示（Style Prompt）を入力するか、参照ボイスを添付してください。');
-            }
 
+            const isMulti = speakers.length >= 2;
             const isDedicatedTtsModel = selectedModel.includes('tts');
             setLoading(true, '生成開始...');
 
@@ -607,19 +841,27 @@
                 let scriptText = rawPrompt;
                 let totalAttempts = 1;
 
-                // 1. TTS専用モデル選択時は、まずテキスト生成モデルで原稿テキストを作成し、画面にテキストも返す
+                // 1. TTS専用モデル選択時は、まずテキスト生成モデルで原稿（単体または掛け合い台本）を作成
                 if (isDedicatedTtsModel) {
-                    setLoading(true, '① テキスト原稿を生成中...');
+                    setLoading(true, '① 台本テキストを生成中...');
                     const textModel = availableModels.find(m => m.name.includes('flash-lite') && !m.name.includes('tts'))?.name
                         || availableModels.find(m => m.name.includes('flash') && !m.name.includes('tts'))?.name
                         || 'models/gemini-2.5-flash-lite';
 
                     const textUrl = `https://generativelanguage.googleapis.com/v1beta/${textModel}:generateContent?key=${apiKey}`;
+
+                    let sysPrompt = '';
+                    if (isMulti) {
+                        const charListText = speakers.map((s, i) => `・${(s.name || `話者${i + 1}`).trim()}: ${s.style}`).join('\n');
+                        sysPrompt = `以下の${speakers.length}人のキャラクターになりきり、入力された指示または原稿をもとに自然な日本語の掛け合い会話スクリプトを作成してください。\n出力形式は必ず「話者名: セリフ」の行の連続とし、ト書きや括弧書きの演出メモは入れないでください。\n\n【登場キャラクター】\n${charListText}`;
+                    } else {
+                        const spk = speakers[0];
+                        sysPrompt = `以下のキャラクター設定になりきって、読み上げ用の日本語スクリプト（セリフ本文のみ、ト書きや記号は最小限）を作成してください。\nキャラクター名: ${spk.name}\nトーン設定: ${spk.style}`;
+                    }
+
                     const textPayload = {
                         contents: [{ parts: [{ text: rawPrompt }] }],
-                        systemInstruction: {
-                            parts: [{ text: `以下のキャラクター・トーン設定になりきって、読み上げ用の日本語スクリプト（セリフ本文のみ、ト書きや記号は最小限）を作成してください。\nトーン設定: ${stylePrompt}` }]
-                        }
+                        systemInstruction: { parts: [{ text: sysPrompt }] }
                     };
 
                     const textRes = await fetchWithRetry3(textUrl, textPayload, msg => setLoading(true, `① ${msg}`));
@@ -628,81 +870,123 @@
                     if (extracted) scriptText = extracted;
                 }
 
-                // 2. ボイス①（雰囲気確認用セリフ本編）を生成
-                setLoading(true, wantConsentPair ? '②-1 雰囲気確認用ボイスを生成中...' : '② 音声を合成中...');
-                const speech1 = await synthesizeSingleSpeech(
-                    apiKey,
-                    selectedModel,
-                    scriptText,
-                    stylePrompt,
-                    voiceName,
-                    false,
-                    msg => setLoading(true, `ボイス① ${msg}`)
-                );
-                totalAttempts = Math.max(totalAttempts, speech1.attempts);
+                // 2. ボイス①（本編：1人読み上げ または 複数人掛け合い）を生成
+                setLoading(true, isMulti ? `② 本編掛け合いボイス（${speakers.length}人）を合成中...` : '② 本編ボイスを合成中...');
+                const mainSpeech = isMulti
+                    ? await synthesizeMultiSpeakerDialogue(apiKey, selectedModel, speakers, scriptText, msg => setLoading(true, `本編ボイス ${msg}`))
+                    : await synthesizeSingleSpeaker(apiKey, selectedModel, speakers[0], scriptText, false, msg => setLoading(true, `本編ボイス ${msg}`));
 
-                const finalDisplayText = speech1.returnedText || scriptText;
+                totalAttempts = Math.max(totalAttempts, mainSpeech.attempts);
+
+                const finalDisplayText = mainSpeech.returnedText || scriptText;
                 textOutput.textContent = finalDisplayText;
 
                 const ts = Date.now();
-                const fileTag = isCustomVoice ? 'custom' : voiceName;
-
-                if (speech1.audioInline && speech1.audioInline.data) {
-                    if (audio1Url) URL.revokeObjectURL(audio1Url);
-                    const wav1 = base64PcmToWavData(speech1.audioInline.data, speech1.audioInline.mimeType);
-                    audio1Url = URL.createObjectURL(wav1.blob);
-                    audio1Player.src = audio1Url;
-                    downloadAudio1Link.href = audio1Url;
-                    downloadAudio1Link.download = `sample_${fileTag}_${ts}.wav`;
-                    audio1Container.classList.remove('hidden');
-                    audio1Container.classList.add('flex');
+                if (mainSpeech.audioInline && mainSpeech.audioInline.data) {
+                    if (mainAudioBlobUrl) URL.revokeObjectURL(mainAudioBlobUrl);
+                    const wavMain = base64PcmToWavData(mainSpeech.audioInline.data, mainSpeech.audioInline.mimeType);
+                    mainAudioBlobUrl = URL.createObjectURL(wavMain.blob);
+                    mainAudioPlayer.src = mainAudioBlobUrl;
+                    downloadMainAudioLink.href = mainAudioBlobUrl;
+                    downloadMainAudioLink.download = isMulti ? `dialogue_${speakers.length}speakers_${ts}.wav` : `sample_${speakers[0].name}_${ts}.wav`;
+                    mainAudioTitle.textContent = isMulti
+                        ? `🔊 ① 本編掛け合いボイス（${speakers.map(s => s.name).join(' × ')}）`
+                        : `🔊 ① 本編ボイス（${speakers[0].name}）`;
+                    mainAudioContainer.classList.remove('hidden');
+                    mainAudioContainer.classList.add('flex');
                 } else {
-                    audio1Container.classList.add('hidden');
-                    audio1Container.classList.remove('flex');
+                    mainAudioContainer.classList.add('hidden');
+                    mainAudioContainer.classList.remove('flex');
                 }
 
-                // 3. ボイス②（参照用・同意宣誓ボイス）を同一声質条件で連続生成
-                if (wantConsentPair) {
-                    setLoading(true, '②-2 参照用・同意宣誓ボイスを生成中...');
-                    const speech2 = await synthesizeSingleSpeech(
-                        apiKey,
-                        selectedModel,
-                        consentPhrase,
-                        stylePrompt,
-                        voiceName,
-                        true,
-                        msg => setLoading(true, `宣誓ボイス② ${msg}`)
-                    );
-                    totalAttempts = Math.max(totalAttempts, speech2.attempts);
+                // 3. ボイス②群：登録中のキャラクター全員分の「参照用・同意宣誓WAV」を1人ずつ別ファイルで連続生成
+                consentBlobUrls.forEach(u => URL.revokeObjectURL(u));
+                consentBlobUrls = [];
+                consentAudiosList.innerHTML = '';
 
-                    if (speech2.audioInline && speech2.audioInline.data) {
-                        if (audio2Url) URL.revokeObjectURL(audio2Url);
-                        const wav2 = base64PcmToWavData(speech2.audioInline.data, speech2.audioInline.mimeType);
-                        audio2Url = URL.createObjectURL(wav2.blob);
-                        const fileName2 = `consent_seed_${fileTag}_${ts}.wav`;
-                        audio2Player.src = audio2Url;
-                        downloadAudio2Link.href = audio2Url;
-                        downloadAudio2Link.download = fileName2;
-                        lastAudio2State = {
-                            name: fileName2,
-                            blob: wav2.blob,
-                            wavBase64: wav2.wavBase64
-                        };
-                        audio2Container.classList.remove('hidden');
-                        audio2Container.classList.add('flex');
-                    } else {
-                        audio2Container.classList.add('hidden');
-                        audio2Container.classList.remove('flex');
+                if (wantConsentAll) {
+                    consentAudiosWrapper.classList.remove('hidden');
+                    consentAudiosWrapper.classList.add('flex');
+
+                    for (let i = 0; i < speakers.length; i++) {
+                        const spk = speakers[i];
+                        const spkName = (spk.name || `話者${i + 1}`).trim();
+                        setLoading(true, `③ 同意宣誓WAV生成中 (${i + 1}/${speakers.length}人目: ${spkName})...`);
+
+                        const consentSpeech = await synthesizeSingleSpeaker(
+                            apiKey,
+                            selectedModel,
+                            spk,
+                            consentPhrase,
+                            true,
+                            msg => setLoading(true, `宣誓WAV[${spkName}] ${msg}`)
+                        );
+                        totalAttempts = Math.max(totalAttempts, consentSpeech.attempts);
+
+                        if (consentSpeech.audioInline && consentSpeech.audioInline.data) {
+                            const wavObj = base64PcmToWavData(consentSpeech.audioInline.data, consentSpeech.audioInline.mimeType);
+                            const blobUrl = URL.createObjectURL(wavObj.blob);
+                            consentBlobUrls.push(blobUrl);
+                            const safeFileName = `consent_${spkName.replace(/[\\/:*?"<>|\s]+/g, '_')}_${ts}.wav`;
+
+                            const itemBox = document.createElement('div');
+                            itemBox.className = 'p-2.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-emerald-200 dark:border-emerald-800/60 flex flex-col gap-1.5';
+
+                            const itemTop = document.createElement('div');
+                            itemTop.className = 'flex flex-wrap items-center justify-between gap-2';
+
+                            const itemLabel = document.createElement('span');
+                            itemLabel.className = 'text-xs font-bold text-gray-800 dark:text-gray-100';
+                            itemLabel.textContent = `🎤 ${spkName} 専用の宣誓WAV`;
+
+                            const itemActions = document.createElement('div');
+                            itemActions.className = 'flex items-center gap-2';
+
+                            const applyRefBtn = document.createElement('button');
+                            applyRefBtn.type = 'button';
+                            applyRefBtn.className = 'text-[11px] font-semibold bg-purple-600 hover:bg-purple-500 text-white px-2.5 py-1 rounded btn-press';
+                            applyRefBtn.textContent = `⬆️ ${spkName}の参照ボイスにセット`;
+                            applyRefBtn.onclick = () => {
+                                if (spk.refAudio?.objectUrl) URL.revokeObjectURL(spk.refAudio.objectUrl);
+                                spk.refAudio = {
+                                    name: safeFileName,
+                                    mimeType: 'audio/wav',
+                                    base64Data: wavObj.wavBase64,
+                                    objectUrl: URL.createObjectURL(wavObj.blob),
+                                    cachedProfileText: ''
+                                };
+                                renderSpeakers();
+                                statusBadge.textContent = `${spkName}に参照セット完了`;
+                            };
+
+                            const dlLink = document.createElement('a');
+                            dlLink.href = blobUrl;
+                            dlLink.download = safeFileName;
+                            dlLink.className = 'text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline';
+                            dlLink.textContent = '⬇️ WAV保存';
+
+                            itemActions.appendChild(applyRefBtn);
+                            itemActions.appendChild(dlLink);
+                            itemTop.appendChild(itemLabel);
+                            itemTop.appendChild(itemActions);
+
+                            const player = document.createElement('audio');
+                            player.controls = true;
+                            player.src = blobUrl;
+                            player.className = 'w-full h-9';
+
+                            itemBox.appendChild(itemTop);
+                            itemBox.appendChild(player);
+                            consentAudiosList.appendChild(itemBox);
+                        }
                     }
                 } else {
-                    audio2Container.classList.add('hidden');
-                    audio2Container.classList.remove('flex');
+                    consentAudiosWrapper.classList.add('hidden');
+                    consentAudiosWrapper.classList.remove('flex');
                 }
 
-                const voiceLabel = isCustomVoice ? 'カスタム設計' : voiceName;
-                const refLabel = refAudioState ? ` + 参照(${refAudioState.name})` : '';
                 const retryLabel = totalAttempts > 1 ? ` / リトライ${totalAttempts - 1}回で成功` : '';
-                usedModelInfo.textContent = `${selectedModel.replace('models/', '')} | ${voiceLabel}${refLabel}${retryLabel}`;
+                usedModelInfo.textContent = `${selectedModel.replace('models/', '')} | 話者${speakers.length}名${retryLabel}`;
                 resultSection.classList.remove('hidden');
 
             } catch (err) {
@@ -715,6 +999,8 @@
 
         sendBtn.addEventListener('click', handleSend);
 
+        loadSpeakersFromStorage();
+        renderSpeakers();
         if (apiKeyInput.value.trim()) {
             fetchModels(true);
         }
