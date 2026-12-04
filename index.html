@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gemini Voice Tuner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .btn-press:active { transform: scale(0.98); opacity: 0.85; }
+    </style>
+</head>
+<body class="bg-[#F2F2F7] dark:bg-black text-gray-900 dark:text-gray-100 min-h-screen p-4 md:p-6">
+    <div class="max-w-2xl mx-auto flex flex-col gap-4">
+
+        <!-- ヘッダー -->
+        <header class="flex items-center justify-between pb-1">
+            <h1 class="text-lg font-bold tracking-tight">🎙️ Gemini Voice Tuner</h1>
+            <span id="statusBadge" class="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-[#1C1C1E] text-gray-600 dark:text-gray-300 font-medium">待機中</span>
+        </header>
+
+        <!-- APIキー & モデル選択 -->
+        <section class="bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-3 shadow-xs">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="flex flex-col gap-1">
+                    <label for="apiKeyInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gemini APIキー</label>
+                    <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500">
+                </div>
+                <div class="flex flex-col gap-1">
+                    <div class="flex justify-between items-center">
+                        <label for="modelSelect" class="text-xs font-semibold text-gray-500 dark:text-gray-400">使用モデル（音声出力 / TTS）</label>
+                        <button type="button" id="refreshModelsBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">🔄 一覧取得</button>
+                    </div>
+                    <select id="modelSelect" class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="models/gemini-2.5-flash-preview-tts">gemini-2.5-flash-preview-tts</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 声質チューニング設定 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+                <div class="flex flex-col gap-1">
+                    <label for="voiceSelect" class="text-xs font-semibold text-gray-500 dark:text-gray-400">ベース声質（Voice）</label>
+                    <select id="voiceSelect" class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 cursor-pointer">
+                        <option value="Aoede">Aoede（穏やか・知的女性）</option>
+                        <option value="Kore">Kore（落ち着いた・明瞭女性）</option>
+                        <option value="Zephyr">Zephyr（明るい・軽やか）</option>
+                        <option value="Leda">Leda（上品・柔らかい）</option>
+                        <option value="Puck">Puck（快活・エネルギッシュ）</option>
+                        <option value="Charon">Charon（低音・重厚男性）</option>
+                        <option value="Fenrir">Fenrir（力強い・ニュース男性）</option>
+                        <option value="Orus">Orus（安定・ニュース男性）</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 flex flex-col gap-1">
+                    <label for="voiceStyleInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">声の設計・演技トーン指示（Style Prompt）</label>
+                    <input type="text" id="voiceStyleInput" value="陽だまりのように穏やかで丁寧、包容力があり、少しおっとりした天然ユーモアのある日本の女性ニュースキャスターとして読んでください。" class="w-full p-2 text-sm bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500">
+                </div>
+            </div>
+        </section>
+
+        <!-- プロンプト入力欄 & 送信ボタン -->
+        <section class="bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-3 shadow-xs">
+            <div class="flex justify-between items-center">
+                <label for="promptInput" class="text-xs font-semibold text-gray-500 dark:text-gray-400">入力欄（ニュース原稿・プロンプト）</label>
+                <button type="button" id="clearBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">クリア</button>
+            </div>
+            <textarea id="promptInput" rows="5" class="w-full p-3 text-sm leading-relaxed bg-gray-50 dark:bg-[#2C2C2E] rounded-lg border border-gray-200 dark:border-gray-700 outline-none focus:border-blue-500 resize-y" placeholder="ここに読み上げさせたい原稿、または「朝のニュースを1本話して」などの指示を入力してください..."></textarea>
+
+            <button type="button" id="sendBtn" class="w-full py-3 px-4 rounded-xl bg-[#007AFF] hover:bg-blue-600 text-white font-semibold text-base flex items-center justify-center gap-2 transition-all btn-press shadow-xs">
+                <svg id="spinner" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span id="sendBtnText">送信（テキスト＋音声を生成）</span>
+            </button>
+        </section>
+
+        <!-- エラー表示エリア -->
+        <div id="errorBox" class="hidden p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs whitespace-pre-wrap leading-relaxed"></div>
+
+        <!-- 出力エリア（音声プレイヤー + テキスト） -->
+        <section id="resultSection" class="hidden bg-white dark:bg-[#1C1C1E] rounded-xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-4 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800">
+                <span class="text-xs font-bold text-gray-500 dark:text-gray-400">生成結果</span>
+                <span id="usedModelInfo" class="text-[11px] font-mono text-gray-500 dark:text-gray-400"></span>
+            </div>
+
+            <!-- 音声プレイヤー -->
+            <div id="audioContainer" class="hidden flex-col gap-2 bg-blue-50/70 dark:bg-blue-950/30 p-3 rounded-lg border border-blue-200 dark:border-blue-900/50">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-blue-800 dark:text-blue-300">🔊 生成音声</span>
+                    <a id="downloadAudioLink" href="#" download="gemini_voice.wav" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">⬇️ WAVダウンロード</a>
+                </div>
+                <audio id="audioPlayer" controls class="w-full h-10"></audio>
+            </div>
+
+            <!-- テキスト出力 -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold text-gray-500 dark:text-gray-400">📝 テキスト</span>
+                    <button type="button" id="copyTextBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">コピー</button>
+                </div>
+                <div id="textOutput" class="text-sm leading-relaxed whitespace-pre-wrap bg-gray-50 dark:bg-[#2C2C2E] p-3.5 rounded-lg border border-gray-200 dark:border-gray-700"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            API_KEY: 'ctl_gemini_api_key',
+            MODEL: 'vt_selected_model',
+            VOICE: 'vt_selected_voice',
+            STYLE: 'vt_voice_style',
+            PROMPT: 'vt_last_prompt'
+        };
+
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const modelSelect = document.getElementById('modelSelect');
+        const refreshModelsBtn = document.getElementById('refreshModelsBtn');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const voiceStyleInput = document.getElementById('voiceStyleInput');
+        const promptInput = document.getElementById('promptInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendBtnText = document.getElementById('sendBtnText');
+        const spinner = document.getElementById('spinner');
+        const statusBadge = document.getElementById('statusBadge');
+        const errorBox = document.getElementById('errorBox');
+        const resultSection = document.getElementById('resultSection');
+        const usedModelInfo = document.getElementById('usedModelInfo');
+        const audioContainer = document.getElementById('audioContainer');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const downloadAudioLink = document.getElementById('downloadAudioLink');
+        const textOutput = document.getElementById('textOutput');
+        const copyTextBtn = document.getElementById('copyTextBtn');
+
+        let availableModels = [];
+        let currentAudioBlobUrl = null;
+
+        // 初期化：ローカルストレージ復元
+        apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+        if (localStorage.getItem(STORAGE_KEYS.VOICE)) voiceSelect.value = localStorage.getItem(STORAGE_KEYS.VOICE);
+        if (localStorage.getItem(STORAGE_KEYS.STYLE)) voiceStyleInput.value = localStorage.getItem(STORAGE_KEYS.STYLE);
+        if (localStorage.getItem(STORAGE_KEYS.PROMPT)) promptInput.value = localStorage.getItem(STORAGE_KEYS.PROMPT);
+
+        apiKeyInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.trim()));
+        modelSelect.addEventListener('change', () => localStorage.setItem(STORAGE_KEYS.MODEL, modelSelect.value));
+        voiceSelect.addEventListener('change', () => localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value));
+        voiceStyleInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.STYLE, voiceStyleInput.value));
+        promptInput.addEventListener('input', () => localStorage.setItem(STORAGE_KEYS.PROMPT, promptInput.value));
+
+        clearBtn.addEventListener('click', () => {
+            promptInput.value = '';
+            localStorage.removeItem(STORAGE_KEYS.PROMPT);
+        });
+
+        copyTextBtn.addEventListener('click', async () => {
+            if (!textOutput.textContent) return;
+            await navigator.clipboard.writeText(textOutput.textContent);
+            copyTextBtn.textContent = 'コピー済 ✓';
+            setTimeout(() => { copyTextBtn.textContent = 'コピー'; }, 1500);
+        });
+
+        function setLoading(loading, label = '送信（テキスト＋音声を生成）') {
+            sendBtn.disabled = loading;
+            sendBtn.classList.toggle('opacity-70', loading);
+            sendBtn.classList.toggle('cursor-not-allowed', loading);
+            spinner.classList.toggle('hidden', !loading);
+            sendBtnText.textContent = label;
+            statusBadge.textContent = loading ? label : '完了';
+        }
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.remove('hidden');
+            statusBadge.textContent = 'エラー';
+        }
+
+        function hideError() {
+            errorBox.classList.add('hidden');
+            errorBox.textContent = '';
+        }
+
+        // ==========================================
+        // モデル一覧取得（TTSモデルを上部に優先表示）
+        // ==========================================
+        async function fetchModels(silent = false) {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                if (!silent) showError('先にGemini APIキーを入力してください。');
+                return [];
+            }
+            refreshModelsBtn.disabled = true;
+            refreshModelsBtn.textContent = '取得中...';
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+                if (!res.ok) throw new Error(`モデル取得エラー (${res.status})`);
+                const data = await res.json();
+                const models = (data.models || []).filter(m =>
+                    m.supportedGenerationMethods?.includes('generateContent') && m.name.includes('gemini')
+                );
+                // TTSモデルを先頭に、その他を降順でソート
+                models.sort((a, b) => {
+                    const aTts = a.name.includes('tts') ? 1 : 0;
+                    const bTts = b.name.includes('tts') ? 1 : 0;
+                    if (aTts !== bTts) return bTts - aTts;
+                    return b.name.localeCompare(a.name);
+                });
+                availableModels = models;
+
+                const savedModel = localStorage.getItem(STORAGE_KEYS.MODEL);
+                modelSelect.innerHTML = '';
+                models.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.name;
+                    const shortId = m.name.replace('models/', '');
+                    opt.textContent = m.displayName ? `${m.displayName} (${shortId})` : shortId;
+                    modelSelect.appendChild(opt);
+                });
+                if (savedModel && [...modelSelect.options].some(o => o.value === savedModel)) {
+                    modelSelect.value = savedModel;
+                }
+                return models;
+            } catch (err) {
+                if (!silent) showError(err.message);
+                return [];
+            } finally {
+                refreshModelsBtn.disabled = false;
+                refreshModelsBtn.textContent = '🔄 一覧取得';
+            }
+        }
+
+        refreshModelsBtn.addEventListener('click', () => fetchModels(false));
+
+        // ==========================================
+        // 指数バックオフ付きリトライ（最大3回リトライ＝計4回試行）
+        // ==========================================
+        async function fetchWithRetry3(apiUrl, payload, onRetryStatus) {
+            const maxRetries = 3;
+            const baseDelayMs = 1500;
+            const timeoutMs = 60000;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify(payload)
+                    });
+                    clearTimeout(timer);
+
+                    if (res.ok) {
+                        return { data: await res.json(), attempts: attempt + 1 };
+                    }
+
+                    const errJson = await res.json().catch(() => ({}));
+                    const errMsg = errJson.error?.message || `HTTP ${res.status}`;
+                    const retryable = [408, 429, 500, 502, 503, 504].includes(res.status);
+
+                    if (attempt < maxRetries && retryable) {
+                        const waitMs = baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 500);
+                        await countdownWait(waitMs, attempt + 1, maxRetries, `HTTP ${res.status}`, onRetryStatus);
+                        continue;
+                    }
+                    throw new Error(`APIエラー (${res.status}): ${errMsg}`);
+                } catch (err) {
+                    clearTimeout(timer);
+                    const isNetworkOrTimeout = err.name === 'AbortError' || err.name === 'TypeError';
+                    if (attempt < maxRetries && isNetworkOrTimeout) {
+                        const waitMs = baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 500);
+                        const reason = err.name === 'AbortError' ? 'タイムアウト' : '通信エラー';
+                        await countdownWait(waitMs, attempt + 1, maxRetries, reason, onRetryStatus);
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        function countdownWait(waitMs, retryNum, maxRetries, reason, onStatus) {
+            return new Promise(resolve => {
+                const end = Date.now() + waitMs;
+                const tick = () => {
+                    const sec = Math.max(1, Math.ceil((end - Date.now()) / 1000));
+                    if (onStatus) onStatus(`${reason}：リトライ待機中 (${retryNum}/${maxRetries}回目・あと${sec}秒)...`);
+                };
+                tick();
+                const iv = setInterval(tick, 500);
+                setTimeout(() => {
+                    clearInterval(iv);
+                    if (onStatus) onStatus(`再試行中 (${retryNum}/${maxRetries}回目)...`);
+                    resolve();
+                }, waitMs);
+            });
+        }
+
+        // ==========================================
+        // 生PCM（audio/L16;rate=24000 等）→ WAVファイル変換
+        // ==========================================
+        function base64PcmToWavBlob(base64Data, mimeType) {
+            const binaryStr = atob(base64Data);
+            const len = binaryStr.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = binaryStr.charCodeAt(i);
+
+            // すでにWAV/MP3等のコンテナ形式ならそのまま返す
+            if (mimeType && (mimeType.includes('wav') || mimeType.includes('mp3') || mimeType.includes('mpeg') || mimeType.includes('ogg'))) {
+                return new Blob([bytes], { type: mimeType });
+            }
+
+            // Gemini TTS標準の Linear PCM (24kHz / 16bit / モノラル) にWAVヘッダを付与
+            const rateMatch = (mimeType || '').match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+            const blockAlign = numChannels * (bitsPerSample / 8);
+
+            const wavBuffer = new ArrayBuffer(44 + bytes.length);
+            const view = new DataView(wavBuffer);
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + bytes.length, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeStr(36, 'data');
+            view.setUint32(40, bytes.length, true);
+
+            new Uint8Array(wavBuffer, 44).set(bytes);
+            return new Blob([wavBuffer], { type: 'audio/wav' });
+        }
+
+        // ==========================================
+        // 送信実行（テキスト生成 ＋ 音声生成）
+        // ==========================================
+        async function handleSend() {
+            hideError();
+            const apiKey = apiKeyInput.value.trim();
+            const rawPrompt = promptInput.value.trim();
+            const selectedModel = modelSelect.value;
+            const voiceName = voiceSelect.value;
+            const stylePrompt = voiceStyleInput.value.trim();
+
+            if (!apiKey) return showError('Gemini APIキーを入力してください。');
+            if (!rawPrompt) return showError('入力欄にテキストまたは指示を入力してください。');
+
+            const isDedicatedTtsModel = selectedModel.includes('tts');
+            setLoading(true, '生成開始...');
+
+            try {
+                let scriptText = rawPrompt;
+                let totalAttempts = 1;
+
+                // 1. TTS専用モデル選択時は、まずテキスト生成モデルで原稿テキストを作成し、画面にテキストも返す
+                if (isDedicatedTtsModel) {
+                    setLoading(true, '① テキスト原稿を生成中...');
+                    const textModel = availableModels.find(m => m.name.includes('flash-lite') && !m.name.includes('tts'))?.name
+                        || availableModels.find(m => m.name.includes('flash') && !m.name.includes('tts'))?.name
+                        || 'models/gemini-2.5-flash-lite';
+
+                    const textUrl = `https://generativelanguage.googleapis.com/v1beta/${textModel}:generateContent?key=${apiKey}`;
+                    const textPayload = {
+                        contents: [{ parts: [{ text: rawPrompt }] }],
+                        systemInstruction: {
+                            parts: [{ text: `以下のキャラクター・トーン設定になりきって、読み上げ用の日本語スクリプト（セリフ本文のみ、ト書きや記号は最小限）を作成してください。\nトーン設定: ${stylePrompt}` }]
+                        }
+                    };
+
+                    const textRes = await fetchWithRetry3(textUrl, textPayload, msg => setLoading(true, `① ${msg}`));
+                    totalAttempts = Math.max(totalAttempts, textRes.attempts);
+                    const extracted = textRes.data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
+                    if (extracted) scriptText = extracted;
+                }
+
+                // 2. 音声生成リクエスト
+                setLoading(true, isDedicatedTtsModel ? '② 音声を合成中...' : 'テキスト＋音声を生成中...');
+                const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/${selectedModel}:generateContent?key=${apiKey}`;
+
+                const ttsInstructionText = stylePrompt
+                    ? `次の指示通りの声質・話し方・感情表現で、以下の日本語テキストを読み上げてください。\n【声質・演出指示】${stylePrompt}\n\n【読み上げ本文】\n${scriptText}`
+                    : scriptText;
+
+                const ttsPayload = {
+                    contents: [{ parts: [{ text: ttsInstructionText }] }],
+                    generationConfig: {
+                        responseModalities: isDedicatedTtsModel ? ['AUDIO'] : ['TEXT', 'AUDIO'],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName }
+                            }
+                        }
+                    }
+                };
+
+                const audioRes = await fetchWithRetry3(ttsUrl, ttsPayload, msg => setLoading(true, msg));
+                totalAttempts = Math.max(totalAttempts, audioRes.attempts);
+
+                const parts = audioRes.data.candidates?.[0]?.content?.parts || [];
+                let returnedText = '';
+                let audioInline = null;
+
+                for (const p of parts) {
+                    if (p.text) returnedText += p.text;
+                    const inline = p.inlineData || p.inline_data;
+                    if (inline && (inline.mimeType || inline.mime_type || '').startsWith('audio/')) {
+                        audioInline = {
+                            data: inline.data,
+                            mimeType: inline.mimeType || inline.mime_type
+                        };
+                    }
+                }
+
+                const finalDisplayText = returnedText.trim() || scriptText;
+                textOutput.textContent = finalDisplayText;
+
+                if (audioInline && audioInline.data) {
+                    if (currentAudioBlobUrl) URL.revokeObjectURL(currentAudioBlobUrl);
+                    const wavBlob = base64PcmToWavBlob(audioInline.data, audioInline.mimeType);
+                    currentAudioBlobUrl = URL.createObjectURL(wavBlob);
+                    audioPlayer.src = currentAudioBlobUrl;
+                    downloadAudioLink.href = currentAudioBlobUrl;
+                    downloadAudioLink.download = `voice_${voiceName}_${Date.now()}.wav`;
+                    audioContainer.classList.remove('hidden');
+                    audioContainer.classList.add('flex');
+                } else {
+                    audioContainer.classList.add('hidden');
+                    audioContainer.classList.remove('flex');
+                }
+
+                const retryLabel = totalAttempts > 1 ? ` / リトライ${totalAttempts - 1}回で成功` : '';
+                usedModelInfo.textContent = `${selectedModel.replace('models/', '')} | Voice: ${voiceName}${retryLabel}`;
+                resultSection.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                showError(err.message || '生成中にエラーが発生しました。');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        sendBtn.addEventListener('click', handleSend);
+
+        // 起動時にAPIキーがあればモデル一覧を自動取得
+        if (apiKeyInput.value.trim()) {
+            fetchModels(true);
+        }
+    </script>
+</body>
+</html>
